@@ -1,0 +1,27 @@
+{
+  "name": "smart-home-monitoring-server",
+  "version": "1.0.0",
+  "description": "Backend API for smart home monitoring coursework project",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "create-admin": "node scripts/createAdmin.js",
+    "migrate-alert-modes": "node scripts/migrateAlertModes.js",
+    "migrate-device-type-requests": "node scripts/migrateDeviceTypeRequests.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.0",
+    "mysql2": "^3.12.0",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}
