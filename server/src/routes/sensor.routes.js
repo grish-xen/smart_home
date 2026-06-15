@@ -1,4 +1,4 @@
-﻿const { Router } = require("express");
+const { Router } = require("express");
 const { authenticate } = require("../middleware/auth");
 const { query } = require("../config/db");
 const ApiError = require("../utils/ApiError");
@@ -20,6 +20,26 @@ async function assertRoomOwner(roomId, userId) {
   if (!rooms.length) {
     throw new ApiError(404, "Room was not found");
   }
+}
+
+function optionalNumber(value, fallback = null) {
+  if (value === undefined || value === null || value === "") return fallback;
+  const number = Number(value);
+  if (!Number.isFinite(number)) {
+    throw new ApiError(400, "Sensor thresholds must be valid numbers");
+  }
+  return number;
+}
+
+function thresholdsForType(sensorType, minThreshold, maxThreshold) {
+  if (sensorType.alert_mode === "boolean") return { min: null, max: null };
+  if (sensorType.alert_mode === "maximum") {
+    return { min: null, max: optionalNumber(maxThreshold, sensorType.max_normal_value) };
+  }
+  return {
+    min: optionalNumber(minThreshold, sensorType.min_normal_value),
+    max: optionalNumber(maxThreshold, sensorType.max_normal_value)
+  };
 }
 
 router.get(
@@ -77,23 +97,18 @@ router.post(
     await assertRoomOwner(roomId, req.user.id);
 
     const sensorTypes = await query(
-      "SELECT min_normal_value, max_normal_value FROM sensor_types WHERE id = ?",
+      "SELECT alert_mode, min_normal_value, max_normal_value FROM sensor_types WHERE id = ?",
       [sensorTypeId]
     );
     if (!sensorTypes.length) {
       throw new ApiError(404, "Sensor type was not found");
     }
 
+    const thresholds = thresholdsForType(sensorTypes[0], minThreshold, maxThreshold);
     const result = await query(
       `INSERT INTO sensors (room_id, sensor_type_id, name, min_threshold, max_threshold)
        VALUES (?, ?, ?, ?, ?)`,
-      [
-        roomId,
-        sensorTypeId,
-        name,
-        minThreshold ?? sensorTypes[0].min_normal_value,
-        maxThreshold ?? sensorTypes[0].max_normal_value
-      ]
+      [roomId, sensorTypeId, name, thresholds.min, thresholds.max]
     );
 
     const sensors = await query("SELECT * FROM sensors WHERE id = ?", [result.insertId]);
